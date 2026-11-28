@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESP32 Gas Monitor</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f1923;color:#e0e6ed;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px}
+.header{text-align:center;margin-bottom:24px;width:100%;max-width:600px}
+.header h1{font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:4px}
+.header p{font-size:.85rem;color:#7a8ba0}
+.card{background:#1a2733;border-radius:16px;padding:24px;width:100%;max-width:600px;margin-bottom:16px;border:1px solid #2a3a4a}
+.status-section{display:flex;flex-direction:column;align-items:center;gap:16px}
+.status-circle{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;transition:all .3s;border:4px solid #333}
+.status-safe{background:rgba(34,197,94,.15);border-color:#22c55e;color:#22c55e;box-shadow:0 0 30px rgba(34,197,94,.3)}
+.status-alert{background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;box-shadow:0 0 30px rgba(239,68,68,.3);animation:pulse 1s infinite}
+.status-off{background:rgba(107,114,128,.15);border-color:#6b7280;color:#6b7280}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.gas-value{font-size:3rem;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
+.gas-label{text-align:center;font-size:.85rem;color:#7a8ba0;margin-top:-8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #2a3a4a}
+.row:last-child{border-bottom:none}
+.row-label{font-size:.9rem;color:#7a8ba0}
+.row-value{font-size:1rem;font-weight:600}
+.threshold-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.threshold-value{font-size:1.2rem;font-weight:700;color:#fbbf24}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:#2a3a4a;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fbbf24;cursor:pointer;border:2px solid #0f1923}
+.range-labels{display:flex;justify-content:space-between;font-size:.75rem;color:#7a8ba0;margin-top:6px}
+.config-row{display:flex;gap:8px;margin-top:12px}
+.config-row input{flex:1;background:#0f1923;border:1px solid #2a3a4a;border-radius:8px;padding:10px 12px;color:#e0e6ed;font-size:.9rem;outline:none;min-width:0}
+.config-row input:focus{border-color:#3b82f6}
+.btn{background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:.9rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#2563eb}
+.conn-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.conn-ok{background:#22c55e}
+.conn-bad{background:#ef4444}
+.footer{margin-top:auto;font-size:.75rem;color:#4a5a6a;text-align:center;padding-top:16px}
+@media(max-width:480px){body{padding:12px}.gas-value{font-size:2.2rem}.status-circle{width:100px;height:100px;font-size:2rem}.header h1{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>🔧 ESP32 Gas Monitor</h1>
+<p>Real-time gas detection dashboard</p>
+</div>div>
+<div class="card status-section">
+<div id="sc" class="status-circle status-off"><span id="se">⚠️</span>span></div>div>
+<div class="gas-value" id="gv">--</div>div>
+<div class="gas-label">Gas Sensor Reading</div>div>
+</div>div>
+<div class="card">
+<div class="row"><span class="row-label"><span class="conn-dot conn-bad" id="cd"></span>span>Connection</span>span><span class="row-value" id="cs">Disconnected</span>span></div>div>
+<div class="row"><span class="row-label">Last Updated</span>span><span class="row-value" id="lu">--</span>span></div>div>
+<div class="row"><span class="row-label">Status</span>span><span class="row-value" id="st">--</span>span></div>div>
+</div>div>
+<div class="card">
+<div class="threshold-header"><span class="row-label">Alarm Threshold</span>span><span class="threshold-value" id="td">1500</span>span></div>div>
+<input type="range" id="ts" min="1200" max="1500" value="1500" step="10">
+<div class="range-labels"><span>1200</span><span>1350</span><span>1500</span></div>div>
+</div>div>
+<div class="card">
+<div class="row-label">ESP32 Address</div>div>
+<div class="config-row">
+<input type="text" id="ip" placeholder="http://192.168.4.1" value="http://192.168.4.1">
+<button class="btn" onclick="connect()">Connect</button>button>
+</div>div>
+</div>div>
+<div class="footer">ESP32 Gas Detection Dashboard · GPIO 34/26/27/25</div>div>
+<script>
+var url='http://192.168.4.1',iv=null,th=1500;
+var sl=document.getElementById('ts'),td=document.getElementById('td'),sc=document.getElementById('sc'),se=document.getElementById('se'),gv=document.getElementById('gv'),cd=document.getElementById('cd'),cs=document.getElementById('cs'),lu=document.getElementById('lu'),st=document.getElementById('st');
+sl.oninput=function(){th=parseInt(sl.value);td.textContent=th};
+sl.onchange=function(){sendTh(th)};
+function sendTh(v){fetch(url+'/api/threshold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({threshold:v})}).catch(function(){})}
+function ok(val,stt){gv.textContent=val;var al=stt==='alert'||val>=th;if(al){sc.className='status-circle status-alert';se.textContent='🚨';st.textContent='GAS DETECTED';st.style.color='#ef4444'}else{sc.className='status-circle status-safe';se.textContent='✅';st.textContent='SAFE';st.style.color='#22c55e'}cd.className='conn-dot conn-ok';cs.textContent='Connected';cs.style.color='#22c55e';lu.textContent=new Date().toLocaleTimeString()}
+function off(){gv.textContent='--';sc.className='status-circle status-off';se.textContent='⚠️';st.textContent='Disconnected';st.style.color='#6b7280';cd.className='conn-dot conn-bad';cs.textContent='Disconnected';cs.style.color='#ef4444'}
+function poll(){fetch(url+'/api/data',{signal:AbortSignal.timeout(3000)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){var v=d.gas??d.value??d.reading??0;var s=d.status??(v>=th?'alert':'safe');ok(v,s)}).catch(function(){off();if(iv){clearInterval(iv);iv=null}})}
+function connect(){url=document.getElementById('ip').value.replace(/\/$/,'');if(iv)clearInterval(iv);poll();iv=setInterval(poll,2000)}
+connect();
+</script>
+</body>
+</html>html>
+
+
+
