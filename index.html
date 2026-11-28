@@ -3,80 +3,361 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AERIS — real-time ESP32 gas monitoring with instant alerts, right from your browser.">
+<meta name="theme-color" content="#070b14">
 <title>AERIS - ESP32 Gas Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+:root{
+  --bg:#070b14;
+  --bg-2:#0b1120;
+  --surface:rgba(17,24,39,.6);
+  --surface-solid:#0f1626;
+  --border:rgba(148,163,184,.12);
+  --border-strong:rgba(148,163,184,.22);
+  --text:#e6edf7;
+  --text-strong:#ffffff;
+  --muted:#94a3b8;
+  --subtle:#64748b;
+  --green:#34d399;
+  --teal:#2dd4bf;
+  --blue:#60a5fa;
+  --violet:#a78bfa;
+  --amber:#fbbf24;
+  --grad:linear-gradient(120deg,#34d399 0%,#2dd4bf 35%,#60a5fa 70%,#a78bfa 100%);
+  --radius:18px;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0a0f1a;color:#e2e8f0;min-height:100vh}
-.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px;background:linear-gradient(135deg,#0a0f1a 0%,#1a1f35 100%)}
-.badge{background:rgba(34,197,94,.15);color:#22c55e;padding:6px 16px;border-radius:20px;font-size:.85rem;font-weight:600;margin-bottom:24px;border:1px solid rgba(34,197,94,.3)}
-h1{font-size:3rem;font-weight:800;color:#fff;margin-bottom:16px;line-height:1.1}
-h1 span{background:linear-gradient(90deg,#22c55e,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.sub{font-size:1.1rem;color:#94a3b8;max-width:500px;line-height:1.6;margin-bottom:40px}
-.btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.btn{padding:14px 28px;border-radius:10px;font-size:1rem;font-weight:600;text-decoration:none;transition:all .2s}
-.bp{background:#22c55e;color:#0a0f1a}.bp:hover{background:#16a34a;transform:translateY(-2px)}
-.bs{background:rgba(255,255,255,.1);color:#e2e8f0;border:1px solid rgba(255,255,255,.2)}.bs:hover{background:rgba(255,255,255,.15)}
-.sec{padding:80px 20px;max-width:1000px;margin:0 auto}
-.st{font-size:2rem;font-weight:700;color:#fff;text-align:center;margin-bottom:48px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
-.card{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:28px;transition:all .2s}
-.card:hover{border-color:#374151;transform:translateY(-4px)}
-.ci{font-size:2rem;margin-bottom:16px}
-.card h3{font-size:1.1rem;font-weight:600;color:#fff;margin-bottom:8px}
-.card p{font-size:.9rem;color:#94a3b8;line-height:1.6}
-.wire{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:28px;overflow-x:auto}
-.wire table{width:100%;border-collapse:collapse}
-.wire th{text-align:left;padding:12px;color:#6b7280;font-size:.8rem;text-transform:uppercase;border-bottom:1px solid #1f2937}
-.wire td{padding:12px;border-bottom:1px solid #1f2937;font-size:.9rem}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-feature-settings:'cv02','cv03','cv04','cv11';
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+}
+::selection{background:rgba(52,211,153,.3);color:#fff}
+
+/* ---------- Hero ---------- */
+.hero{
+  position:relative;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;
+  padding:96px 24px 80px;
+  overflow:hidden;
+  isolation:isolate;
+}
+.hero::before{ /* grid pattern */
+  content:"";position:absolute;inset:0;z-index:-1;
+  background-image:
+    linear-gradient(rgba(148,163,184,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(148,163,184,.07) 1px,transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 30%,transparent 100%);
+          mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 30%,transparent 100%);
+}
+.hero::after{ /* fade into page */
+  content:"";position:absolute;left:0;right:0;bottom:0;height:200px;z-index:-1;
+  background:linear-gradient(to bottom,transparent,var(--bg));
+}
+.mesh{position:absolute;inset:0;z-index:-2;pointer-events:none;filter:blur(80px);opacity:.75}
+.blob{position:absolute;border-radius:50%;will-change:transform}
+.blob.b1{width:520px;height:520px;left:8%;top:6%;background:radial-gradient(circle,rgba(52,211,153,.45),transparent 65%);animation:drift1 18s var(--ease) infinite alternate}
+.blob.b2{width:560px;height:560px;right:4%;top:14%;background:radial-gradient(circle,rgba(96,165,250,.4),transparent 65%);animation:drift2 22s var(--ease) infinite alternate}
+.blob.b3{width:480px;height:480px;left:34%;bottom:-6%;background:radial-gradient(circle,rgba(167,139,250,.32),transparent 65%);animation:drift3 26s var(--ease) infinite alternate}
+@keyframes drift1{to{transform:translate(80px,60px) scale(1.1)}}
+@keyframes drift2{to{transform:translate(-90px,50px) scale(.92)}}
+@keyframes drift3{to{transform:translate(40px,-70px) scale(1.08)}}
+
+.badge{
+  display:inline-flex;align-items:center;gap:10px;
+  background:rgba(52,211,153,.08);
+  color:#a7f3d0;
+  padding:7px 16px 7px 12px;
+  border-radius:999px;
+  font-size:.8125rem;font-weight:500;letter-spacing:.01em;
+  margin-bottom:28px;
+  border:1px solid rgba(52,211,153,.25);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.02) inset,0 8px 30px -10px rgba(52,211,153,.35);
+}
+.badge .dot{position:relative;width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.badge .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--green);animation:ping 2s cubic-bezier(0,0,.2,1) infinite}
+@keyframes ping{75%,100%{transform:scale(2.6);opacity:0}}
+
+h1{
+  font-size:clamp(2.5rem,7vw,4.75rem);
+  font-weight:800;
+  color:var(--text-strong);
+  margin-bottom:22px;
+  line-height:1.04;
+  letter-spacing:-.035em;
+}
+h1 span{
+  background:var(--grad);
+  background-size:200% auto;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  animation:shine 8s linear infinite;
+}
+@keyframes shine{to{background-position:200% center}}
+.sub{
+  font-size:clamp(1rem,2vw,1.175rem);
+  color:var(--muted);
+  max-width:560px;
+  line-height:1.7;
+  margin:0 auto 40px;
+}
+.btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.btn{
+  position:relative;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:14px 26px;
+  border-radius:12px;
+  font-size:.975rem;font-weight:600;letter-spacing:-.005em;
+  text-decoration:none;
+  transition:transform .35s var(--ease),box-shadow .35s var(--ease),background .25s,border-color .25s;
+}
+.bp{
+  background:linear-gradient(135deg,#34d399,#2dd4bf);
+  color:#04120d;
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 10px 30px -10px rgba(52,211,153,.7);
+}
+.bp:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 16px 40px -12px rgba(52,211,153,.85)}
+.bs{
+  background:rgba(255,255,255,.04);
+  color:var(--text);
+  border:1px solid var(--border-strong);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.bs:hover{background:rgba(255,255,255,.08);border-color:rgba(148,163,184,.4);transform:translateY(-2px)}
+.btn:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+
+/* hero entrance */
+.hero .badge,.hero h1,.hero .sub,.hero .btns{opacity:0;animation:rise .9s var(--ease) forwards}
+.hero h1{animation-delay:.08s}
+.hero .sub{animation-delay:.18s}
+.hero .btns{animation-delay:.28s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* ---------- Sections ---------- */
+.sec{padding:96px 24px;max-width:1120px;margin:0 auto;position:relative}
+.st{
+  font-size:clamp(1.75rem,4vw,2.5rem);
+  font-weight:700;
+  color:var(--text-strong);
+  text-align:center;
+  margin-bottom:56px;
+  letter-spacing:-.025em;
+  line-height:1.15;
+}
+.st::after{
+  content:"";display:block;width:48px;height:3px;border-radius:3px;
+  margin:18px auto 0;background:var(--grad);
+}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+
+.card{
+  --mx:50%;--my:50%;
+  position:relative;
+  background:linear-gradient(180deg,rgba(17,24,39,.75),rgba(11,17,32,.75));
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:30px 28px;
+  overflow:hidden;
+  isolation:isolate;
+  transition:transform .5s var(--ease),border-color .4s,box-shadow .5s var(--ease);
+}
+.card::before{ /* cursor glow */
+  content:"";position:absolute;inset:0;z-index:-1;opacity:0;
+  background:radial-gradient(420px circle at var(--mx) var(--my),rgba(45,212,191,.12),transparent 45%);
+  transition:opacity .4s;
+}
+.card::after{ /* gradient border on hover */
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+  background:linear-gradient(140deg,rgba(52,211,153,.6),rgba(96,165,250,.35) 45%,transparent 75%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  opacity:0;transition:opacity .4s;pointer-events:none;
+}
+.card:hover{
+  transform:translateY(-6px);
+  border-color:transparent;
+  box-shadow:0 24px 50px -24px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.02),0 20px 60px -30px rgba(45,212,191,.35);
+}
+.card:hover::before,.card:hover::after{opacity:1}
+.ci{
+  display:inline-grid;place-items:center;
+  width:52px;height:52px;
+  font-size:1.5rem;line-height:1;
+  margin-bottom:20px;
+  border-radius:14px;
+  background:linear-gradient(145deg,rgba(52,211,153,.14),rgba(96,165,250,.1));
+  border:1px solid rgba(148,163,184,.14);
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset;
+  transition:transform .5s var(--ease);
+}
+.card:hover .ci{transform:scale(1.08) rotate(-4deg)}
+.card h3{font-size:1.075rem;font-weight:600;color:var(--text-strong);margin-bottom:8px;letter-spacing:-.01em}
+.card p{font-size:.925rem;color:var(--muted);line-height:1.65}
+
+/* ---------- Wiring table ---------- */
+.wire{
+  position:relative;
+  background:linear-gradient(180deg,rgba(17,24,39,.75),rgba(11,17,32,.75));
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:8px;
+  overflow-x:auto;
+  box-shadow:0 30px 60px -30px rgba(0,0,0,.7);
+}
+.wire::before{
+  content:"";position:absolute;left:24px;right:24px;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(45,212,191,.6),transparent);
+}
+.wire table{width:100%;border-collapse:collapse;min-width:520px}
+.wire th{
+  text-align:left;padding:16px 20px;
+  color:var(--subtle);
+  font-size:.72rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+}
+.wire td{padding:16px 20px;border-bottom:1px solid rgba(148,163,184,.08);font-size:.925rem;color:var(--text)}
+.wire td:last-child{color:var(--muted)}
 .wire tr:last-child td{border-bottom:none}
-.pin{color:#fbbf24;font-weight:600}
-.ft{text-align:center;padding:40px 20px;color:#4b5563;font-size:.85rem;border-top:1px solid #1f2937}
-@media(max-width:640px){h1{font-size:2rem}.sec{padding:60px 16px}}
+.wire tbody tr{transition:background .25s}
+.wire tbody tr:hover{background:rgba(45,212,191,.05)}
+.pin{white-space:nowrap}
+.pin code{
+  display:inline-block;
+  font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,monospace;
+  font-size:.8125rem;font-weight:600;
+  color:var(--amber);
+  background:rgba(251,191,36,.08);
+  border:1px solid rgba(251,191,36,.22);
+  padding:3px 10px;border-radius:7px;
+}
+
+/* ---------- Steps ---------- */
+.steps .card{padding-top:34px}
+.steps .ci{background:linear-gradient(145deg,rgba(96,165,250,.16),rgba(167,139,250,.12))}
+
+/* ---------- Footer ---------- */
+.ft{
+  text-align:center;padding:40px 24px;
+  color:var(--subtle);font-size:.85rem;
+  border-top:1px solid var(--border);
+  margin-top:40px;
+  background:linear-gradient(to bottom,transparent,rgba(11,17,32,.6));
+}
+
+/* ---------- Scroll reveal ---------- */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:var(--d,0s)}
+.reveal.in{opacity:1;transform:none}
+
+@media(max-width:640px){
+  .sec{padding:72px 18px}
+  .st{margin-bottom:40px}
+  .blob{width:340px!important;height:340px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+  .hero .badge,.hero h1,.hero .sub,.hero .btns,.reveal{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
-<div class="hero">
-<div class="badge">● Self-Hosted · No Cloud Required</div>div>
-<h1>AERIS<br><span>Gas Detection System</span></h1>
-<p class="sub">Real-time gas monitoring powered by ESP32. Get instant alerts when gas levels exceed safe thresholds — right from your browser.</p>p>
-<div class="btns">
-<a href="standalone/esp32_dashboard.html" class="btn bp">📊 Open Dashboard</a>a>
-<a href="#wiring" class="btn bs">🔧 Wiring Guide</a>a>
-</div>div>
-</div>div>
-<div class="sec">
-<h2 class="st">Features</h2>
-<div class="grid">
-<div class="card"><div class="ci">📡</div>div><h3>Real-Time Monitoring</h3><p>Live gas sensor readings updated every 2 seconds directly from your ESP32 over Wi-Fi.</p></div>div>
-<div class="card"><div class="ci">🚨</div>div><h3>Instant Alerts</h3><p>Visual (LED) and audio (buzzer) alarms trigger immediately when gas levels exceed the threshold.</p></div>div>
-<div class="card"><div class="ci">🎛️</div>div><h3>Adjustable Threshold</h3><p>Set your alarm threshold between 1200–1500 ppm from the dashboard, no re-flashing needed.</p></div>div>
-<div class="card"><div class="ci">📱</div>div><h3>Works Everywhere</h3><p>Responsive dashboard runs on any device — phone, tablet, or desktop. No app needed.</p></div>div>
-<div class="card"><div class="ci">🔒</div>div><h3>100% Private</h3><p>All data stays on your local network. No cloud, no servers, no data leaves your home.</p></div>div>
-<div class="card"><div class="ci">⚡</div>div><h3>Low Power</h3><p>ESP32 consumes minimal power. Run it on a USB adapter or battery for extended monitoring.</p></div>div>
-</div>div>
-</div>div>
-<div class="sec" id="wiring">
-<h2 class="st">Wiring Guide</h2>
-<div class="wire">
-<table>
-<tr><th>Component</th><th>Pin</th><th>Connection</th></tr>
-<tr><td>Gas Sensor (MQ-2/MQ-6)</td><td class="pin">GPIO 34</td><td>Analog Output (AO)</td></tr>
-<tr><td>Red LED (220Ω resistor)</td>td><td class="pin">GPIO 26</td>td><td>Gas Alert Indicator</td>td></tr>
-<tr><td>Green LED (220Ω resistor)</td><td class="pin">GPIO 27</td><td>Safe Status Indicator</td></tr>
-<tr><td>Buzzer (+)</td>td><td class="pin">GPIO 25</td>td><td>Audio Alarm</td>td></tr>
-<tr><td>3.3V</td><td class="pin">3V3</td><td>Power (all components)</td></tr>
-<tr><td>GND</td>td><td class="pin">GND</td>td><td>Ground (all components)</td>td></tr>
-</table>
-</div>div>
-</div>div>
-<div class="sec">
-<h2 class="st">How It Works</h2>
-<div class="grid">
-<div class="card"><div class="ci">1️⃣</div>div><h3>Connect Hardware</h3><p>Wire the gas sensor, LEDs, and buzzer to the ESP32 pins as shown in the wiring guide above.</p></div>div>
-<div class="card"><div class="ci">2️⃣</div>div><h3>Flash Firmware</h3><p>Upload the gas_monitor_esp32.ino sketch to your ESP32 using Arduino IDE. Set your Wi-Fi credentials.</p></div>div>
-<div class="card"><div class="ci">3️⃣</div>div><h3>Open Dashboard</h3><p>Find your ESP32 IP in the serial monitor, enter it in the dashboard, and start monitoring.</p></div>div>
-</div>div>
-</div>div>
-<div class="ft">AERIS · ESP32 Gas Detection System · Built for safe homes</div>div>
-</body></p></p></tr></td></td></tr></tr></td></td></tr></tr></td></td></tr></th></th></tr></table></p></p></span></h1></body></style></title></head>
+<header class="hero">
+  <div class="mesh" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+  <div class="badge"><span class="dot" aria-hidden="true"></span>Self-Hosted · No Cloud Required</div>
+  <h1>AERIS<br><span>Gas Detection System</span></h1>
+  <p class="sub">Real-time gas monitoring powered by ESP32. Get instant alerts when gas levels exceed safe thresholds — right from your browser.</p>
+  <div class="btns">
+    <a href="standalone/esp32_dashboard.html" class="btn bp">📊 Open Dashboard</a>
+    <a href="#wiring" class="btn bs">🔧 Wiring Guide</a>
+  </div>
+</header>
 
+<main>
+  <section class="sec">
+    <h2 class="st reveal">Features</h2>
+    <div class="grid">
+      <div class="card reveal"><div class="ci">📡</div><h3>Real-Time Monitoring</h3><p>Live gas sensor readings updated every 2 seconds directly from your ESP32 over Wi-Fi.</p></div>
+      <div class="card reveal"><div class="ci">🚨</div><h3>Instant Alerts</h3><p>Visual (LED) and audio (buzzer) alarms trigger immediately when gas levels exceed the threshold.</p></div>
+      <div class="card reveal"><div class="ci">🎛️</div><h3>Adjustable Threshold</h3><p>Set your alarm threshold between 1200–1500 ppm from the dashboard, no re-flashing needed.</p></div>
+      <div class="card reveal"><div class="ci">📱</div><h3>Works Everywhere</h3><p>Responsive dashboard runs on any device — phone, tablet, or desktop. No app needed.</p></div>
+      <div class="card reveal"><div class="ci">🔒</div><h3>100% Private</h3><p>All data stays on your local network. No cloud, no servers, no data leaves your home.</p></div>
+      <div class="card reveal"><div class="ci">⚡</div><h3>Low Power</h3><p>ESP32 consumes minimal power. Run it on a USB adapter or battery for extended monitoring.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="wiring">
+    <h2 class="st reveal">Wiring Guide</h2>
+    <div class="wire reveal">
+      <table>
+        <thead>
+          <tr><th>Component</th><th>Pin</th><th>Connection</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Gas Sensor (MQ-2/MQ-6)</td><td class="pin"><code>GPIO 34</code></td><td>Analog Output (AO)</td></tr>
+          <tr><td>Red LED (220Ω resistor)</td><td class="pin"><code>GPIO 26</code></td><td>Gas Alert Indicator</td></tr>
+          <tr><td>Green LED (220Ω resistor)</td><td class="pin"><code>GPIO 27</code></td><td>Safe Status Indicator</td></tr>
+          <tr><td>Buzzer (+)</td><td class="pin"><code>GPIO 25</code></td><td>Audio Alarm</td></tr>
+          <tr><td>3.3V</td><td class="pin"><code>3V3</code></td><td>Power (all components)</td></tr>
+          <tr><td>GND</td><td class="pin"><code>GND</code></td><td>Ground (all components)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="st reveal">How It Works</h2>
+    <div class="grid steps">
+      <div class="card reveal"><div class="ci">1️⃣</div><h3>Connect Hardware</h3><p>Wire the gas sensor, LEDs, and buzzer to the ESP32 pins as shown in the wiring guide above.</p></div>
+      <div class="card reveal"><div class="ci">2️⃣</div><h3>Flash Firmware</h3><p>Upload the gas_monitor_esp32.ino sketch to your ESP32 using Arduino IDE. Set your Wi-Fi credentials.</p></div>
+      <div class="card reveal"><div class="ci">3️⃣</div><h3>Open Dashboard</h3><p>Find your ESP32 IP in the serial monitor, enter it in the dashboard, and start monitoring.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="ft">AERIS · ESP32 Gas Detection System · Built for safe homes</footer>
+
+<script>
+(function(){
+  // Stagger cards within each grid
+  document.querySelectorAll('.grid').forEach(function(g){
+    g.querySelectorAll('.reveal').forEach(function(el,i){ el.style.setProperty('--d',(i%3)*0.08+'s'); });
+  });
+  var els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){ els.forEach(function(el){el.classList.add('in')}); }
+  else{
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    },{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+    els.forEach(function(el){ io.observe(el); });
+  }
+  // Cursor-follow glow on cards
+  document.querySelectorAll('.card').forEach(function(c){
+    c.addEventListener('pointermove',function(e){
+      var r=c.getBoundingClientRect();
+      c.style.setProperty('--mx',(e.clientX-r.left)+'px');
+      c.style.setProperty('--my',(e.clientY-r.top)+'px');
+    });
+  });
+})();
+</script>
+</body>
+</html>
