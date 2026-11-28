@@ -1,20 +1,82 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234E8168' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='8'/><path d='M12 2v4'/><path d='M12 18v4'/><path d='m4.93 4.93 2.83 2.83'/><path d='m16.24 16.24 2.83 2.83'/></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#F5F2EB" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <title>AERIS · ESP32 Gas Monitoring System</title>
-    <!-- Google Fonts: Newsreader (Editorial Serif), Inter, Plus Jakarta Sans, JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  </head>
-  <body class="bg-[#F5F2EB] text-[#1A1D20] antialiased selection:bg-[#EBE5DB] font-sans">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AERIS - ESP32 Gas Detection</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0a0f1a;color:#e2e8f0;min-height:100vh}
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px;background:linear-gradient(135deg,#0a0f1a 0%,#1a1f35 100%)}
+.badge{background:rgba(34,197,94,.15);color:#22c55e;padding:6px 16px;border-radius:20px;font-size:.85rem;font-weight:600;margin-bottom:24px;border:1px solid rgba(34,197,94,.3)}
+h1{font-size:3rem;font-weight:800;color:#fff;margin-bottom:16px;line-height:1.1}
+h1 span{background:linear-gradient(90deg,#22c55e,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{font-size:1.1rem;color:#94a3b8;max-width:500px;line-height:1.6;margin-bottom:40px}
+.btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{padding:14px 28px;border-radius:10px;font-size:1rem;font-weight:600;text-decoration:none;transition:all .2s}
+.bp{background:#22c55e;color:#0a0f1a}.bp:hover{background:#16a34a;transform:translateY(-2px)}
+.bs{background:rgba(255,255,255,.1);color:#e2e8f0;border:1px solid rgba(255,255,255,.2)}.bs:hover{background:rgba(255,255,255,.15)}
+.sec{padding:80px 20px;max-width:1000px;margin:0 auto}
+.st{font-size:2rem;font-weight:700;color:#fff;text-align:center;margin-bottom:48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.card{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:28px;transition:all .2s}
+.card:hover{border-color:#374151;transform:translateY(-4px)}
+.ci{font-size:2rem;margin-bottom:16px}
+.card h3{font-size:1.1rem;font-weight:600;color:#fff;margin-bottom:8px}
+.card p{font-size:.9rem;color:#94a3b8;line-height:1.6}
+.wire{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:28px;overflow-x:auto}
+.wire table{width:100%;border-collapse:collapse}
+.wire th{text-align:left;padding:12px;color:#6b7280;font-size:.8rem;text-transform:uppercase;border-bottom:1px solid #1f2937}
+.wire td{padding:12px;border-bottom:1px solid #1f2937;font-size:.9rem}
+.wire tr:last-child td{border-bottom:none}
+.pin{color:#fbbf24;font-weight:600}
+.ft{text-align:center;padding:40px 20px;color:#4b5563;font-size:.85rem;border-top:1px solid #1f2937}
+@media(max-width:640px){h1{font-size:2rem}.sec{padding:60px 16px}}
+</style>
+</head>
+<body>
+<div class="hero">
+<div class="badge">● Self-Hosted · No Cloud Required</div>div>
+<h1>AERIS<br><span>Gas Detection System</span></h1>
+<p class="sub">Real-time gas monitoring powered by ESP32. Get instant alerts when gas levels exceed safe thresholds — right from your browser.</p>p>
+<div class="btns">
+<a href="standalone/esp32_dashboard.html" class="btn bp">📊 Open Dashboard</a>a>
+<a href="#wiring" class="btn bs">🔧 Wiring Guide</a>a>
+</div>div>
+</div>div>
+<div class="sec">
+<h2 class="st">Features</h2>
+<div class="grid">
+<div class="card"><div class="ci">📡</div>div><h3>Real-Time Monitoring</h3><p>Live gas sensor readings updated every 2 seconds directly from your ESP32 over Wi-Fi.</p></div>div>
+<div class="card"><div class="ci">🚨</div>div><h3>Instant Alerts</h3><p>Visual (LED) and audio (buzzer) alarms trigger immediately when gas levels exceed the threshold.</p></div>div>
+<div class="card"><div class="ci">🎛️</div>div><h3>Adjustable Threshold</h3><p>Set your alarm threshold between 1200–1500 ppm from the dashboard, no re-flashing needed.</p></div>div>
+<div class="card"><div class="ci">📱</div>div><h3>Works Everywhere</h3><p>Responsive dashboard runs on any device — phone, tablet, or desktop. No app needed.</p></div>div>
+<div class="card"><div class="ci">🔒</div>div><h3>100% Private</h3><p>All data stays on your local network. No cloud, no servers, no data leaves your home.</p></div>div>
+<div class="card"><div class="ci">⚡</div>div><h3>Low Power</h3><p>ESP32 consumes minimal power. Run it on a USB adapter or battery for extended monitoring.</p></div>div>
+</div>div>
+</div>div>
+<div class="sec" id="wiring">
+<h2 class="st">Wiring Guide</h2>
+<div class="wire">
+<table>
+<tr><th>Component</th><th>Pin</th><th>Connection</th></tr>
+<tr><td>Gas Sensor (MQ-2/MQ-6)</td><td class="pin">GPIO 34</td><td>Analog Output (AO)</td></tr>
+<tr><td>Red LED (220Ω resistor)</td>td><td class="pin">GPIO 26</td>td><td>Gas Alert Indicator</td>td></tr>
+<tr><td>Green LED (220Ω resistor)</td><td class="pin">GPIO 27</td><td>Safe Status Indicator</td></tr>
+<tr><td>Buzzer (+)</td>td><td class="pin">GPIO 25</td>td><td>Audio Alarm</td>td></tr>
+<tr><td>3.3V</td><td class="pin">3V3</td><td>Power (all components)</td></tr>
+<tr><td>GND</td>td><td class="pin">GND</td>td><td>Ground (all components)</td>td></tr>
+</table>
+</div>div>
+</div>div>
+<div class="sec">
+<h2 class="st">How It Works</h2>
+<div class="grid">
+<div class="card"><div class="ci">1️⃣</div>div><h3>Connect Hardware</h3><p>Wire the gas sensor, LEDs, and buzzer to the ESP32 pins as shown in the wiring guide above.</p></div>div>
+<div class="card"><div class="ci">2️⃣</div>div><h3>Flash Firmware</h3><p>Upload the gas_monitor_esp32.ino sketch to your ESP32 using Arduino IDE. Set your Wi-Fi credentials.</p></div>div>
+<div class="card"><div class="ci">3️⃣</div>div><h3>Open Dashboard</h3><p>Find your ESP32 IP in the serial monitor, enter it in the dashboard, and start monitoring.</p></div>div>
+</div>div>
+</div>div>
+<div class="ft">AERIS · ESP32 Gas Detection System · Built for safe homes</div>div>
+</body></p></p></tr></td></td></tr></tr></td></td></tr></tr></td></td></tr></th></th></tr></table></p></p></span></h1></body></style></title></head>
+
